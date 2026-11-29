@@ -6,5 +6,5 @@ RUN mvn -B -ntp -pl services/customer-service -am package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /workspace/services/customer-service/target/*.jar app.jar
-EXPOSE 8081
+EXPOSE 8087
 ENTRYPOINT ["java", "-jar", "app.jar"]
