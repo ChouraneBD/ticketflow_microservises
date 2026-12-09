@@ -1,3 +1,6 @@
+server:
+  port: 8888
+
 spring:
   application:
     name: config-server
@@ -8,6 +11,8 @@ spring:
           uri: https://github.com/ChouraneBD/ticketflow-config.git
           default-label: main
 
-
-server:
-  port: 8888
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
