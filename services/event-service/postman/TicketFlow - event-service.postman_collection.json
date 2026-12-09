@@ -1,0 +1,85 @@
+{
+  "info": {
+    "_postman_id": "21aef56f-7ae9-4dac-99b8-fb8d7f3f893c",
+    "name": "TicketFlow - event-service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60808230",
+    "_collection_link": "https://go.postman.co/collection/60808230-21aef56f-7ae9-4dac-99b8-fb8d7f3f893c?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get Event - 400 Bad Request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8083/api/v1/events/invalid-id",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8083",
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "invalid-id"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Event - 404 Not Found",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"Casablanca Tech Summit\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8083/api/v1/events",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8083",
+          "path": [
+            "api",
+            "v1",
+            "events"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    }
+  ]
+}
