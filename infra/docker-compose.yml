@@ -300,6 +300,7 @@ services:
       - ticketflow-net
 
   customer-service:
+
     build:
       <<: *service-build
       args:
@@ -309,6 +310,9 @@ services:
       - "8087:8087"
     environment:
       <<: *client-env
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/customer_db"
+      SPRING_DATASOURCE_USERNAME: "ticketflow"
+      SPRING_DATASOURCE_PASSWORD: "ticketflow"
     depends_on:
       config-server:
         condition: service_healthy
