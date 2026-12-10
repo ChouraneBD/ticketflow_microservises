@@ -1,6 +1,7 @@
 package com.ticketflow.event_service.services;
 
 import com.ticketflow.event_service.entities.Event;
+import com.ticketflow.event_service.exceptions.EventNotFoundException;
 import com.ticketflow.event_service.repositories.EventRepository;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +22,7 @@ public class EventService {
 
     public Event findById(Long id) {
         return eventRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Event not found with id: " + id));
+                .orElseThrow(() -> new EventNotFoundException(id));
     }
 
     public Event save(Event event) {
