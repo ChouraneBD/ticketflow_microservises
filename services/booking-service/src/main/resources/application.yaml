@@ -1,8 +1,61 @@
-
+server:
+  port: 8082
 spring:
-
   application:
     name: booking-service
   config:
     import:
       - "optional:configserver:http://127.0.0.1:8888"
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/booking_db
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/ticketflow
+  task:
+    scheduling:
+      pool:
+        size: 2
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 2000
+        request.timeout.ms: 2000
+        delivery.timeout.ms: 5000
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 1000
+            read-timeout: 2000
+ticketflow:
+  booking:
+    currency: EUR
+    hold-duration: PT15M
+    maximum-quantity-per-line: 10
+    expiration-scan-interval: PT30S
+resilience4j:
+  circuitbreaker:
+    instances:
+      event-service:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
+  retry:
+    instances:
+      event-service:
+        max-attempts: 2
+        wait-duration: 200ms
+        retry-exceptions:
+          - feign.RetryableException

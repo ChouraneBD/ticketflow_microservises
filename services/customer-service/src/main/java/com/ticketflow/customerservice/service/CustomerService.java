@@ -66,6 +66,9 @@ public class CustomerService {
             String normalizedEmail = normalize(email != null ? email : sub + "@ticketflow.local");
             return repo.findByEmail(normalizedEmail)
                     .map(existing -> {
+                        if (existing.getKeycloakSub() != null && !sub.equals(existing.getKeycloakSub())) {
+                            throw new DuplicateEmailException(normalizedEmail);
+                        }
                         existing.linkKeycloakSub(sub);
                         return existing;
                     })
