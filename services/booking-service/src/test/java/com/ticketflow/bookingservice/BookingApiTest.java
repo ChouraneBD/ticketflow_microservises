@@ -170,14 +170,16 @@ class BookingApiTest extends PostgresSupport {
     void kafkaFailureRetainsCommittedBookingAndRetriesWithTheSameEventId() throws Exception {
         long eventId = prepareCatalog(2);
         int bookingId = com.jayway.jsonpath.JsonPath.read(create(eventId, eventId + 100_000, 1, 51, key()), "$.id");
-        long event = jdbc.queryForObject("SELECT id FROM booking_outbox WHERE booking_id = ?", Long.class, bookingId);
+        long event = jdbc.queryForObject(
+                "SELECT id FROM ticketflow_booking_outbox WHERE booking_id = ?", Long.class, bookingId);
         @SuppressWarnings("unchecked")
         KafkaTemplate<String, String> unavailable = org.mockito.Mockito.mock(KafkaTemplate.class);
         when(unavailable.send(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString())).thenReturn(CompletableFuture.failedFuture(
                         new org.apache.kafka.common.errors.TimeoutException("fixture broker unavailable")));
         new BookingOutbox(jdbc, unavailable).publishPending();
-        assertThat(jdbc.queryForObject("SELECT id FROM booking_outbox WHERE booking_id = ?", Long.class, bookingId))
+        assertThat(jdbc.queryForObject(
+                "SELECT id FROM ticketflow_booking_outbox WHERE booking_id = ?", Long.class, bookingId))
                 .isEqualTo(event);
 
         try (var consumer = new KafkaConsumer<>(Map.of("bootstrap.servers", KAFKA.getBootstrapServers(),
@@ -185,7 +187,8 @@ class BookingApiTest extends PostgresSupport {
                     new StringDeserializer(), new StringDeserializer())) {
             consumer.subscribe(List.of("ticketflow.booking.v1"));
             for (int batch = 0; batch < 3; batch++) outbox.publishPending();
-            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM booking_outbox WHERE id = ?", Long.class, event))
+            assertThat(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM ticketflow_booking_outbox WHERE id = ?", Long.class, event))
                     .isZero();
             var deadline = Instant.now().plusSeconds(15);
             boolean delivered = false;
