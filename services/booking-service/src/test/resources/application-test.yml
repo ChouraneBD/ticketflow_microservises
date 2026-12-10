@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: booking-service-test
+
+  kafka:
+    bootstrap-servers: 127.0.0.1:1
+
+  cloud:
+    config:
+      enabled: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:1/fixture-jwks
+
+eureka:
+  client:
+    enabled: false
+
+ticketflow:
+  booking:
+    currency: EUR
+    hold-duration: PT10M
+    maximum-quantity-per-line: 10
+    expiration-scan-interval: PT30S
+  clients:
+    event-service:
+      url: http://localhost:8082
+
+logging:
+  level:
+    com.ticketflow.bookingservice: INFO
+    org.springframework: WARN
+    org.hibernate: WARN

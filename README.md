@@ -100,3 +100,14 @@ To be defined (MIT recommended for an educational project).
 ## Author
 
 **AHAIDOUS Khadija**   | [GitHub](https://github.com/kahaidous>) · [LinkedIn](https://www.linkedin.com/in/khadijaahaidous)
+## Event, Booking and Customer integration
+
+Run the existing Compose stack from `infra`. The Gateway serves the public API on port 8081. The local Keycloak realm issues tokens for `http://localhost:8080/realms/ticketflow`. Applications validate that issuer and retrieve its keys over the Compose network.
+
+- Browse the published catalogue at `GET /api/v1/events`. Event writes use the versioned API and require an organizer or administrator role. Legacy `GET /api/events` paths retain their `id` and `name` shape, including name-only records from the original Event schema.
+- With a customer token, use `POST /api/v1/bookings` with an event ID, ticket tier quantities and an idempotency key. Booking resolves the customer through `GET /api/v1/me`. Use `GET /api/v1/bookings/{id}` for details and `PATCH /api/v1/bookings/{id}/cancel` to cancel an active unpaid reservation.
+- Use `GET /api/v1/me/bookings` and `GET /api/v1/me/bookings/statistics` for the signed-in customer's history. The old `POST /api/bookings/{eventId}` still only validates event existence.
+
+Booking publishes `BookingCreated`, `BookingExpired` and `BookingCancelled` on `ticketflow.booking.v1`. The Kafka key is the numeric booking ID as a string. The payload contains `eventId`, `bookingId` and `type`. Consumers must deduplicate by `eventId`. Provision this topic if automatic topic creation is disabled. Payment confirmation, confirmed cancellation, refunds and ticket issuance are future integrations. Confirmed inventory can be released only after an authoritative refund succeeds.
+
+Event and Booking use PostgreSQL with Hibernate schema generation (`ddl-auto: update`). The legacy Event table is mapped so Hibernate preserves it, and Event reserves IDs above both legacy and catalogue rows at startup. Booking uses Hibernate-managed `ticketflow_booking_*` tables because the existing `booking_*` tables have a different schema; existing legacy data remains in place and has not been migrated. Back up and rehearse against a copy of the deployment databases before updating a shared environment; `update` changes schemas automatically and does not replace a reviewed production migration process.
