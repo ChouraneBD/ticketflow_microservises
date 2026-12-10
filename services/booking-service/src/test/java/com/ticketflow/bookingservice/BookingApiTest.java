@@ -22,7 +22,11 @@ import java.util.List;
 import java.util.Map;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import org.apache.kafka.clients.admin.AdminClient;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -168,6 +172,15 @@ class BookingApiTest extends PostgresSupport {
 
     @Test
     void kafkaFailureRetainsCommittedBookingAndRetriesWithTheSameEventId() throws Exception {
+        try (var admin = AdminClient.create(Map.of("bootstrap.servers", KAFKA.getBootstrapServers()))) {
+            try {
+                admin.createTopics(List.of(new NewTopic("ticketflow.booking.v1", 1, (short) 1))).all().get();
+            } catch (ExecutionException exception) {
+                if (!(exception.getCause() instanceof TopicExistsException)) {
+                    throw exception;
+                }
+            }
+        }
         long eventId = prepareCatalog(2);
         int bookingId = com.jayway.jsonpath.JsonPath.read(create(eventId, eventId + 100_000, 1, 51, key()), "$.id");
         long event = jdbc.queryForObject(
