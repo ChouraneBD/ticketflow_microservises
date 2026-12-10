@@ -55,9 +55,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
-      timeout: 15s
+      timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 15s
     networks:
       - ticketflow-net
 
@@ -143,7 +143,6 @@ services:
       - "8081:8081"
     environment:
       <<: *client-env
-      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"service-url":{"defaultZone":"http://discovery-server:8761/eureka/"}}}}'
     depends_on:
       config-server:
         condition: service_healthy
@@ -170,15 +169,6 @@ services:
       - "8082:8082"
     environment:
       <<: *client-env
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8080/realms/ticketflow"
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs"
-      SPRING_CLOUD_OPENFEIGN_CIRCUITBREAKER_ENABLED: "false"
-      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/booking_db"
-      SPRING_DATASOURCE_USERNAME: "ticketflow"
-      SPRING_DATASOURCE_PASSWORD: "ticketflow"
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
-      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
-      SPRING_JPA_SHOW_SQL: "false"
     depends_on:
       config-server:
         condition: service_healthy
@@ -207,14 +197,6 @@ services:
       - "8083:8083"
     environment:
       <<: *client-env
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8080/realms/ticketflow"
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs"
-      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/event_db"
-      SPRING_DATASOURCE_USERNAME: "ticketflow"
-      SPRING_DATASOURCE_PASSWORD: "ticketflow"
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
-      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
-      SPRING_JPA_SHOW_SQL: "false"
     depends_on:
       config-server:
         condition: service_healthy
@@ -328,8 +310,6 @@ services:
       - "8087:8087"
     environment:
       <<: *client-env
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8080/realms/ticketflow"
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/customer_db"
       SPRING_DATASOURCE_USERNAME: "ticketflow"
       SPRING_DATASOURCE_PASSWORD: "ticketflow"
