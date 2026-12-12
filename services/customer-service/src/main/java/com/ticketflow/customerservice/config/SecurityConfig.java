@@ -5,9 +5,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -57,7 +57,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @ConditionalOnMissingBean(JwtDecoder.class)
+    @Profile("standalone")
     JwtDecoder fallbackJwtDecoder() {
         return token -> Jwt.withTokenValue(token)
                 .header("alg", "none")
