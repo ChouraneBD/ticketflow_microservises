@@ -7,6 +7,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 @FeignClient(name = "event-service")
 public interface EventClient {
-    @GetMapping("/api/events/{id}")
+    @GetMapping("/api/v1/events/{id}")
     EventResponse getById(@PathVariable("id") Long id);
 }
