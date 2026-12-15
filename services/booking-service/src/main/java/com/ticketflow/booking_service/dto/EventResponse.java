@@ -1,15 +1,26 @@
 package com.ticketflow.booking_service.dto;
 
+import lombok.*;
+import java.math.BigDecimal;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class EventResponse {
     private Long id;
-    // Ajoutez ici les autres attributs retournés par l'Event-Service (ex: title, date, etc.)
+    private List<TicketTier> ticketTiers;
 
-    // Getters et Setters
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TicketTier {
+        private Long id;
+        private BigDecimal unitPrice;
+        private String currency;
     }
 }
