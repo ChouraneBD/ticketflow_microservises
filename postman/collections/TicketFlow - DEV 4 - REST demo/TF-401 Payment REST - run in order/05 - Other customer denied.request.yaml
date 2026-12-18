@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{paymentBase}}/api/v1/payments/{{paymentId}}/simulate"
+method: POST
+headers:
+  X-Test-Customer-Id: "{{otherCustomerId}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "outcome": "SUCCESS"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 404", () => pm.response.to.have.status(404));
+    language: text/javascript
+order: 5000

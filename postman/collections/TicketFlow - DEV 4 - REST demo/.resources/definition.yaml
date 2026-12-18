@@ -1,0 +1,13 @@
+$kind: collection
+description: Local demo only. Run payment folder in order with standalone,demo,kafka-demo. For ticket tests start standalone,demo and send BookingConfirmed with two tickets via Kafka; set ticketBookingRef to its reference. Run the cancellation folder only after sending BookingCancelled for that reference. H2 is reset on restart. Kafka publication and MCP are tested separately; this collection does not certify real JWT authentication.
+variables:
+  paymentBase: http://127.0.0.1:8085
+  ticketBase: http://127.0.0.1:8094
+  customerId: client-001
+  otherCustomerId: client-002
+  paymentRef: ""
+  paymentKey: ""
+  paymentId: ""
+  ticketBookingRef: ""
+  ticketCode: ""
+  ticketCode2: ""

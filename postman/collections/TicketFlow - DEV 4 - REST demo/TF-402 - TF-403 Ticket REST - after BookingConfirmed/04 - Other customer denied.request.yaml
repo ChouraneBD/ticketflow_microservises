@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{ticketBase}}/api/v1/me/bookings/{{ticketBookingRef}}/tickets"
+method: GET
+headers:
+  X-Test-Customer-Id: "{{otherCustomerId}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 404", () => pm.response.to.have.status(404));
+    language: text/javascript
+order: 4000
