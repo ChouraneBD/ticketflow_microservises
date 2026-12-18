@@ -1,7 +1,23 @@
+server:
+  port: 8088
+
 spring:
   application:
     name: ai-assistant-service
+
   config:
     import:
       - "optional:configserver:http://127.0.0.1:8888"
 
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: ticketflow-mcp-server
+        version: "1.0.0"
+        type: SYNC
+        protocol: STREAMABLE
+        annotation-scanner:
+          enabled: false
+        streamable-http:
+          mcp-endpoint: /mcp

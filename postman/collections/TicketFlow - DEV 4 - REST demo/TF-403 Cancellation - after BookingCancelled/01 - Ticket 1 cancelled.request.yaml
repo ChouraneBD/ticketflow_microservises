@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{ticketBase}}/api/v1/tickets/{{ticketCode}}/status"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("CANCELLED and invalid", () => {const r=pm.response.json();pm.expect(r.status).to.eql("CANCELLED");pm.expect(r.valid).to.eql(false);});
+    language: text/javascript
+order: 1000

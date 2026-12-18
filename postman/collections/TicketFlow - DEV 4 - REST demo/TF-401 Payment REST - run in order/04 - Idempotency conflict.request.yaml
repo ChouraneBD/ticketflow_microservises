@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{paymentBase}}/api/v1/payments"
+method: POST
+headers:
+  X-Test-Customer-Id: "{{customerId}}"
+  Idempotency-Key: "{{paymentKey}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bookingReference": "{{paymentRef}}",
+      "amount": 151,
+      "currency": "MAD"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 409", () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 4000

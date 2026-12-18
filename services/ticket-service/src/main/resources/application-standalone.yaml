@@ -1,0 +1,49 @@
+server:
+  address: 127.0.0.1
+  port: 8094
+
+spring:
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+
+  datasource:
+    url: jdbc:h2:mem:ticketdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: ticket-dev4-test
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+
+eureka:
+  client:
+    enabled: false
+
+ticketflow:
+  kafka:
+    booking-confirmed: dev4.booking.confirmed.v1
+    ticket-issued: dev4.ticket.issued.v1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

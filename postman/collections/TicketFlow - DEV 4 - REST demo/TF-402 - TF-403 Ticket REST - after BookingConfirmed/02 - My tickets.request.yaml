@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{ticketBase}}/api/v1/me/tickets"
+method: GET
+headers:
+  X-Test-Customer-Id: "{{customerId}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Array", () => pm.expect(pm.response.json()).to.be.an("array"));
+    language: text/javascript
+order: 2000

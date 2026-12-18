@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{paymentBase}}/api/v1/payments"
+method: POST
+headers:
+  X-Test-Customer-Id: "{{customerId}}"
+  Idempotency-Key: "{{paymentKey}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bookingReference": "{{paymentRef}}",
+      "amount": 150,
+      "currency": "MAD"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const ref = "BK-POSTMAN-" + pm.variables.replaceIn("{{$guid}}");
+      pm.collectionVariables.set("paymentRef", ref);
+      pm.collectionVariables.set("paymentKey", "booking:" + ref);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const p = pm.response.json();
+      pm.test("PENDING", () => pm.expect(p.status).to.eql("PENDING"));
+      pm.test("Payment ID present", () => pm.expect(p.id).to.be.a("string").and.not.empty);
+      pm.collectionVariables.set("paymentId", p.id);
+    language: text/javascript
+order: 8000
