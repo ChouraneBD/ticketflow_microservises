@@ -7,7 +7,7 @@
 - TF-501 : MCP Server
 
 ## Technologies
-Java 21, Spring Boot, Spring AI MCP,
+Java 25, Spring Boot, Spring AI MCP,
 Spring Security, Kafka, JPA, H2, Maven, Postman.
 
 ## Fonctionnalites
