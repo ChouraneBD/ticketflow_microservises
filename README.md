@@ -59,7 +59,7 @@ To follow a lesson, check out its tag: `git checkout step-01-customer-service`.
 
 ## Tech stack
 
-Java 25 · Spring Boot 4 · Spring Cloud 2025.1 · Resilience4J · Apache Kafka ·
+Java 21 · Spring Boot 4 · Spring Cloud 2025.1 · Resilience4J · Apache Kafka ·
 PostgreSQL · Docker / Docker Compose · Spring AI (later)
 
 ## Repository structure
@@ -75,7 +75,7 @@ its own `README.md`.
 
 ## Getting started
 
-Prerequisites: JDK 25, Maven (or the included wrapper), Docker.
+Prerequisites: JDK 21, Maven (or the included wrapper), Docker.
 
     git clone https://github.com/<your-user>/ticketflow.git
     cd ticketflow

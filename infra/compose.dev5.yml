@@ -1,0 +1,22 @@
+services:
+
+  notification-service:
+    environment:
+      CUSTOMER_SERVICE_URL: http://customer-service:8087
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/notifications
+      TELEGRAM_INTERNAL_SECRET: "${TELEGRAM_INTERNAL_SECRET:-}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_ENABLED: "${TELEGRAM_ENABLED:-false}"
+    volumes:
+      - notification_data:/app/data
+
+  ai-assistant-service:
+    environment:
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: qwen2.5:3b
+      TELEGRAM_INTERNAL_SECRET: "${TELEGRAM_INTERNAL_SECRET:-}"
+      TELEGRAM_WEBHOOK_SECRET: "${TELEGRAM_WEBHOOK_SECRET:-}"
+
+volumes:
+  notification_data:
