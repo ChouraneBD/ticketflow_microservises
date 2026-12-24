@@ -4,6 +4,7 @@ WORKDIR /workspace
 
 # Copy parent and module POMs first to cache dependency resolution
 COPY pom.xml .
+COPY ticketflow-common ticketflow-common
 COPY services/config-server/pom.xml services/config-server/pom.xml
 COPY services/discovery-server/pom.xml services/discovery-server/pom.xml
 COPY services/api-gateway/pom.xml services/api-gateway/pom.xml

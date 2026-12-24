@@ -21,3 +21,18 @@ spring:
           enabled: false
         streamable-http:
           mcp-endpoint: /mcp
+          telegram:
+  webhook:
+    secret: ${TELEGRAM_WEBHOOK_SECRET:}
+telegram:
+  webhook:
+    secret: ${TELEGRAM_WEBHOOK_SECRET:}
+
+  internal-secret: ${TELEGRAM_INTERNAL_SECRET:}
+
+notification:
+  service:
+    url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+ollama:
+  url: ${OLLAMA_URL:http://localhost:11434}
+  model: ${OLLAMA_MODEL:qwen2.5:3b}
