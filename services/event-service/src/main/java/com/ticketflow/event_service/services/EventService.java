@@ -5,6 +5,9 @@ import com.ticketflow.event_service.dto.EventResponse;
 import com.ticketflow.event_service.dto.EventSearchCriteria;
 import com.ticketflow.event_service.dto.EventUpdateRequest;
 import com.ticketflow.event_service.dto.OrganizerReportResponse;
+import com.ticketflow.event_service.dto.StockItemRequest;
+import com.ticketflow.event_service.dto.StockReservationRequest;
+import com.ticketflow.event_service.dto.StockReservationResponse;
 import com.ticketflow.event_service.dto.TicketTierDto;
 import com.ticketflow.event_service.entities.Category;
 import com.ticketflow.event_service.entities.Event;
@@ -15,9 +18,11 @@ import com.ticketflow.event_service.exceptions.EventConflictException;
 import com.ticketflow.event_service.exceptions.EventForbiddenException;
 import com.ticketflow.event_service.exceptions.EventNotFoundException;
 import com.ticketflow.event_service.exceptions.InvalidEventRequestException;
+import com.ticketflow.event_service.kafka.EventCatalogPublisher;
 import com.ticketflow.event_service.repositories.CategoryRepository;
 import com.ticketflow.event_service.repositories.EventRepository;
 import com.ticketflow.event_service.repositories.EventSpecification;
+import com.ticketflow.event_service.repositories.TicketTierRepository;
 import com.ticketflow.event_service.repositories.VenueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -42,6 +48,8 @@ public class EventService {
     private final EventRepository eventRepository;
     private final VenueRepository venueRepository;
     private final CategoryRepository categoryRepository;
+    private final TicketTierRepository ticketTierRepository;
+    private final EventCatalogPublisher eventCatalogPublisher;
 
     public Page<EventResponse> searchPublicEvents(EventSearchCriteria criteria, Pageable pageable) {
         validateSearchCriteria(criteria);
@@ -216,7 +224,9 @@ public class EventService {
             throw new EventConflictException("Only DRAFT events can be published (current: " + event.getStatus() + ")");
         }
         event.setStatus(EventStatus.PUBLISHED);
-        return EventResponse.from(eventRepository.save(event));
+        Event saved = eventRepository.save(event);
+        eventCatalogPublisher.publishEventPublished(saved, null);
+        return EventResponse.from(saved);
     }
 
     @Transactional
@@ -230,7 +240,9 @@ public class EventService {
                     "Only PUBLISHED events can be closed (current: " + event.getStatus() + ")");
         }
         event.setStatus(EventStatus.CLOSED);
-        return EventResponse.from(eventRepository.save(event));
+        Event saved = eventRepository.save(event);
+        eventCatalogPublisher.publishEventClosed(saved, null);
+        return EventResponse.from(saved);
     }
 
     @Transactional
@@ -245,6 +257,60 @@ public class EventService {
         }
         event.setStatus(EventStatus.ARCHIVED);
         return EventResponse.from(eventRepository.save(event));
+    }
+
+    @Transactional
+    public StockReservationResponse reserveStock(Long eventId, StockReservationRequest request) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+
+        if (event.getStatus() != EventStatus.PUBLISHED) {
+            throw new EventConflictException("Cannot reserve stock for event in status: " + event.getStatus());
+        }
+
+        List<TicketTierDto> updated = new ArrayList<>();
+        for (StockItemRequest item : request.items()) {
+            TicketTier tier = ticketTierRepository.findByIdAndEventIdForUpdate(item.ticketTierId(), eventId)
+                    .orElseThrow(() -> new EventNotFoundException(item.ticketTierId()));
+
+            if (tier.getMaxPerOrder() != null && item.quantity() > tier.getMaxPerOrder()) {
+                throw new EventConflictException(
+                        "Requested quantity " + item.quantity() + " exceeds maxPerOrder " + tier.getMaxPerOrder()
+                                + " for tier " + tier.getName());
+            }
+
+            if (tier.getAvailableCapacity() < item.quantity()) {
+                throw new EventConflictException(
+                        "Insufficient stock for tier " + tier.getName()
+                                + " (available: " + tier.getAvailableCapacity()
+                                + ", requested: " + item.quantity() + ")");
+            }
+
+            tier.setAvailableCapacity(tier.getAvailableCapacity() - item.quantity());
+            TicketTier saved = ticketTierRepository.save(tier);
+            updated.add(TicketTierDto.fromEntity(saved));
+        }
+
+        return new StockReservationResponse(eventId, request.bookingReference(), "RESERVED", updated);
+    }
+
+    @Transactional
+    public StockReservationResponse releaseStock(Long eventId, StockReservationRequest request) {
+        eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+
+        List<TicketTierDto> updated = new ArrayList<>();
+        for (StockItemRequest item : request.items()) {
+            TicketTier tier = ticketTierRepository.findByIdAndEventIdForUpdate(item.ticketTierId(), eventId)
+                    .orElseThrow(() -> new EventNotFoundException(item.ticketTierId()));
+
+            int newAvailable = Math.min(tier.getTotalCapacity(), tier.getAvailableCapacity() + item.quantity());
+            tier.setAvailableCapacity(newAvailable);
+            TicketTier saved = ticketTierRepository.save(tier);
+            updated.add(TicketTierDto.fromEntity(saved));
+        }
+
+        return new StockReservationResponse(eventId, request.bookingReference(), "RELEASED", updated);
     }
 
     public OrganizerReportResponse getOrganizerReports(String userId, String role) {

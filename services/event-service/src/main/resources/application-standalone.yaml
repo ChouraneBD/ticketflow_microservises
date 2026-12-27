@@ -17,3 +17,10 @@ spring:
 eureka:
   client:
     enabled: false
+
+ticketflow:
+  kafka:
+    enabled: false
+    topics:
+      event-published: ticketflow.event.published
+      event-closed: ticketflow.event.closed
