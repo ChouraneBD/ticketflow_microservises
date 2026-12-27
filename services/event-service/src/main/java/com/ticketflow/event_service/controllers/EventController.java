@@ -3,6 +3,7 @@ package com.ticketflow.event_service.controllers;
 import com.ticketflow.event_service.dto.EventRequest;
 import com.ticketflow.event_service.dto.EventResponse;
 import com.ticketflow.event_service.dto.EventSearchCriteria;
+import com.ticketflow.event_service.dto.EventUpdateRequest;
 import com.ticketflow.event_service.services.EventService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +16,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -55,5 +58,38 @@ public class EventController {
     public ResponseEntity<EventResponse> createDraft(@Valid @RequestBody EventRequest request) {
         EventResponse created = eventService.createDraft(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<EventResponse> updateEvent(
+            @PathVariable Long id,
+            @Valid @RequestBody EventUpdateRequest request,
+            @RequestHeader(value = "X-User-Id", defaultValue = "org-demo-1") String userId,
+            @RequestHeader(value = "X-User-Role", defaultValue = "ORGANISATEUR") String role) {
+        return ResponseEntity.ok(eventService.updateEvent(id, request, userId, role));
+    }
+
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<EventResponse> publishEvent(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", defaultValue = "org-demo-1") String userId,
+            @RequestHeader(value = "X-User-Role", defaultValue = "ORGANISATEUR") String role) {
+        return ResponseEntity.ok(eventService.publishEvent(id, userId, role));
+    }
+
+    @PostMapping("/{id}/close")
+    public ResponseEntity<EventResponse> closeEvent(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", defaultValue = "org-demo-1") String userId,
+            @RequestHeader(value = "X-User-Role", defaultValue = "ORGANISATEUR") String role) {
+        return ResponseEntity.ok(eventService.closeEvent(id, userId, role));
+    }
+
+    @PostMapping("/{id}/archive")
+    public ResponseEntity<EventResponse> archiveEvent(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", defaultValue = "org-demo-1") String userId,
+            @RequestHeader(value = "X-User-Role", defaultValue = "ORGANISATEUR") String role) {
+        return ResponseEntity.ok(eventService.archiveEvent(id, userId, role));
     }
 }

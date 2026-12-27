@@ -3,12 +3,16 @@ package com.ticketflow.event_service.services;
 import com.ticketflow.event_service.dto.EventRequest;
 import com.ticketflow.event_service.dto.EventResponse;
 import com.ticketflow.event_service.dto.EventSearchCriteria;
+import com.ticketflow.event_service.dto.EventUpdateRequest;
+import com.ticketflow.event_service.dto.OrganizerReportResponse;
 import com.ticketflow.event_service.dto.TicketTierDto;
 import com.ticketflow.event_service.entities.Category;
 import com.ticketflow.event_service.entities.Event;
 import com.ticketflow.event_service.entities.EventStatus;
 import com.ticketflow.event_service.entities.TicketTier;
 import com.ticketflow.event_service.entities.Venue;
+import com.ticketflow.event_service.exceptions.EventConflictException;
+import com.ticketflow.event_service.exceptions.EventForbiddenException;
 import com.ticketflow.event_service.exceptions.EventNotFoundException;
 import com.ticketflow.event_service.exceptions.InvalidEventRequestException;
 import com.ticketflow.event_service.repositories.CategoryRepository;
@@ -24,7 +28,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -115,6 +123,189 @@ public class EventService {
 
         Event saved = eventRepository.save(event);
         return EventResponse.from(saved);
+    }
+
+    @Transactional
+    public EventResponse updateEvent(Long id, EventUpdateRequest request, String userId, String role) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+
+        verifyOwnerOrAdmin(event, userId, role);
+
+        if (event.getStatus() == EventStatus.ARCHIVED) {
+            throw new EventConflictException("Cannot update an ARCHIVED event");
+        }
+        if (request.endDate() != null && request.startDate() != null
+                && !request.endDate().isAfter(request.startDate())) {
+            throw new InvalidEventRequestException("endDate must be after startDate");
+        }
+
+        Venue venue = venueRepository.findById(request.venueId())
+                .orElseThrow(() -> new InvalidEventRequestException("Venue not found with id: " + request.venueId()));
+        Category category = categoryRepository.findById(request.categoryId())
+                .orElseThrow(
+                        () -> new InvalidEventRequestException("Category not found with id: " + request.categoryId()));
+
+        event.setTitle(request.title().trim());
+        event.setSummary(request.summary());
+        event.setDescription(request.description());
+        event.setStartDate(request.startDate());
+        event.setEndDate(request.endDate());
+        event.setModalities(request.modalities());
+        event.setVenue(venue);
+        event.setCategory(category);
+
+        if (request.ticketTiers() != null) {
+            Map<Long, TicketTier> existingById = event.getTicketTiers().stream()
+                    .filter(t -> t.getId() != null)
+                    .collect(Collectors.toMap(TicketTier::getId, Function.identity()));
+
+            for (EventUpdateRequest.TierUpdate tierUpdate : request.ticketTiers()) {
+                if (tierUpdate.id() != null && existingById.containsKey(tierUpdate.id())) {
+                    TicketTier existing = existingById.get(tierUpdate.id());
+                    int alreadyReserved = existing.getTotalCapacity() - existing.getAvailableCapacity();
+                    if (tierUpdate.totalCapacity() < alreadyReserved) {
+                        throw new EventConflictException(
+                                "Cannot reduce capacity of tier '" + existing.getName()
+                                        + "' below already reserved count (" + alreadyReserved + ")");
+                    }
+                    existing.setName(tierUpdate.name().trim());
+                    existing.setUnitPrice(tierUpdate.unitPrice());
+                    if (tierUpdate.currency() != null && !tierUpdate.currency().isBlank()) {
+                        existing.setCurrency(tierUpdate.currency().trim().toUpperCase());
+                    }
+                    existing.setTotalCapacity(tierUpdate.totalCapacity());
+                    existing.setAvailableCapacity(tierUpdate.totalCapacity() - alreadyReserved);
+                    existing.setMaxPerOrder(tierUpdate.maxPerOrder());
+                } else {
+                    TicketTier newTier = TicketTier.builder()
+                            .name(tierUpdate.name().trim())
+                            .unitPrice(tierUpdate.unitPrice())
+                            .currency(tierUpdate.currency() != null && !tierUpdate.currency().isBlank()
+                                    ? tierUpdate.currency().trim().toUpperCase()
+                                    : "MAD")
+                            .totalCapacity(tierUpdate.totalCapacity())
+                            .availableCapacity(tierUpdate.totalCapacity())
+                            .maxPerOrder(tierUpdate.maxPerOrder())
+                            .event(event)
+                            .build();
+                    event.getTicketTiers().add(newTier);
+                }
+            }
+        }
+
+        int totalCapacity = event.getTicketTiers().stream()
+                .mapToInt(TicketTier::getTotalCapacity)
+                .sum();
+        if (venue.getMaxCapacity() != null && totalCapacity > venue.getMaxCapacity()) {
+            throw new InvalidEventRequestException(
+                    "Total ticket capacity (" + totalCapacity + ") exceeds venue maxCapacity ("
+                            + venue.getMaxCapacity() + ")");
+        }
+
+        return EventResponse.from(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse publishEvent(Long id, String userId, String role) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        verifyOwnerOrAdmin(event, userId, role);
+
+        if (event.getStatus() != EventStatus.DRAFT) {
+            throw new EventConflictException("Only DRAFT events can be published (current: " + event.getStatus() + ")");
+        }
+        event.setStatus(EventStatus.PUBLISHED);
+        return EventResponse.from(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse closeEvent(Long id, String userId, String role) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        verifyOwnerOrAdmin(event, userId, role);
+
+        if (event.getStatus() != EventStatus.PUBLISHED) {
+            throw new EventConflictException(
+                    "Only PUBLISHED events can be closed (current: " + event.getStatus() + ")");
+        }
+        event.setStatus(EventStatus.CLOSED);
+        return EventResponse.from(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse archiveEvent(Long id, String userId, String role) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        verifyOwnerOrAdmin(event, userId, role);
+
+        if (event.getStatus() != EventStatus.DRAFT && event.getStatus() != EventStatus.CLOSED) {
+            throw new EventConflictException(
+                    "Only DRAFT or CLOSED events can be archived (current: " + event.getStatus() + ")");
+        }
+        event.setStatus(EventStatus.ARCHIVED);
+        return EventResponse.from(eventRepository.save(event));
+    }
+
+    public OrganizerReportResponse getOrganizerReports(String userId, String role) {
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
+        List<Event> events = isAdmin
+                ? eventRepository.findAll()
+                : eventRepository.findAll().stream()
+                        .filter(e -> userId.equals(e.getOrganizerId()))
+                        .toList();
+
+        List<OrganizerReportResponse.EventSummary> summaries = events.stream()
+                .map(event -> {
+                    int totalCapacity = 0;
+                    int availableCapacity = 0;
+                    BigDecimal revenue = BigDecimal.ZERO;
+                    String currency = "MAD";
+
+                    for (TicketTier tier : event.getTicketTiers()) {
+                        totalCapacity += tier.getTotalCapacity();
+                        availableCapacity += tier.getAvailableCapacity();
+                        int reserved = tier.getTotalCapacity() - tier.getAvailableCapacity();
+                        if (tier.getUnitPrice() != null) {
+                            revenue = revenue.add(tier.getUnitPrice().multiply(BigDecimal.valueOf(reserved)));
+                        }
+                        if (tier.getCurrency() != null && !tier.getCurrency().isBlank()) {
+                            currency = tier.getCurrency();
+                        }
+                    }
+
+                    int reservedSeats = totalCapacity - availableCapacity;
+                    double fillRate = totalCapacity == 0
+                            ? 0.0
+                            : Math.round((reservedSeats * 10000.0) / totalCapacity) / 100.0;
+
+                    return new OrganizerReportResponse.EventSummary(
+                            event.getId(),
+                            event.getTitle(),
+                            event.getStatus(),
+                            totalCapacity,
+                            reservedSeats,
+                            availableCapacity,
+                            fillRate,
+                            revenue,
+                            currency);
+                })
+                .toList();
+
+        return new OrganizerReportResponse(
+                Instant.now(),
+                isAdmin ? "ALL" : userId,
+                summaries.size(),
+                summaries);
+    }
+
+    private void verifyOwnerOrAdmin(Event event, String userId, String role) {
+        if ("ADMIN".equalsIgnoreCase(role)) {
+            return;
+        }
+        if (event.getOrganizerId() == null || !event.getOrganizerId().equals(userId)) {
+            throw new EventForbiddenException("You are not allowed to manage event " + event.getId());
+        }
     }
 
     private void validateSearchCriteria(EventSearchCriteria criteria) {
