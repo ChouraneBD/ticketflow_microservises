@@ -4,3 +4,10 @@ spring:
   config:
     import:
       - "optional:configserver:http://127.0.0.1:8888"
+
+ticketflow:
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    topics:
+      event-published: ticketflow.event.published
+      event-closed: ticketflow.event.closed
